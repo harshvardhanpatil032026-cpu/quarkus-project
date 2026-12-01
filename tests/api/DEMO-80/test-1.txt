@@ -1,0 +1,25 @@
+package com.my.proj.resource;
+
+import io.quarkus.test.junit.QuarkusTest;
+import org.junit.jupiter.api.Test;
+import static io.restassured.RestAssured.given;
+import static javax.ws.rs.core.MediaType.APPLICATION_JSON;
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.Matchers.nullValue;
+
+@QuarkusTest
+public class Criterion1Test {
+
+    @Test
+    public void testPostUsersAcceptsOptionalPhone() {
+        String userJson = "{\"name\": \"John Doe\", \"email\": \"john.doe@example.com\"}";
+
+        given()
+            .contentType(APPLICATION_JSON)
+            .body(userJson)
+            .when().post("/users")
+            .then()
+            .statusCode(201)
+            .body("phone", is(nullValue()));
+    }
+}

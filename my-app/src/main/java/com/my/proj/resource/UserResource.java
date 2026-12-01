@@ -6,6 +6,7 @@ import java.util.List;
 import com.my.proj.dto.ChangePasswordRequest;
 import com.my.proj.dto.RegisterUserRequest;
 import com.my.proj.dto.ResetPasswordRequest;
+import com.my.proj.dto.UpdatePhoneRequest;
 import com.my.proj.dto.UpdateUserRequest;
 import com.my.proj.dto.UserResponse;
 import com.my.proj.entity.User;
@@ -62,8 +63,18 @@ public class UserResource {
     @POST
     @RolesAllowed("user:create")
     public Response createUser(@Valid RegisterUserRequest request) {
-        User created = userService.createUser(request.name(), request.email(), request.password());
+        User created = userService.createUser(request.name(), request.email(), request.password(), request.phone());
         return Response.created(URI.create("/users/" + created.id)).entity(UserResponse.from(created)).build();
+    }
+
+    /** 204 after setting, changing or clearing (null/blank) the phone; 400 invalid phone; 404 unknown id. */
+    @PUT
+    @Path("/{id}")
+    @RolesAllowed("user:update")
+    public Response updatePhone(@PathParam("id") Long id,
+            @NotNull(message = "request body is required") @Valid UpdatePhoneRequest request) {
+        userService.updatePhone(id, request.phone());
+        return Response.noContent().build();
     }
 
     /** 204 on success; 400 for invalid input or an unchanged password; 401 "Invalid email or password" otherwise. */
