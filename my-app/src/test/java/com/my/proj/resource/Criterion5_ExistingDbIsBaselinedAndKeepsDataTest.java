@@ -237,9 +237,9 @@ public class Criterion5_ExistingDbIsBaselinedAndKeepsDataTest {
             MigrateResult result = flywayFor(schema).baselineOnMigrate(true).baselineVersion("1").load().migrate();
             assertTrue(result.success, "migration succeeded without an 'already exists' failure");
 
-            assertEquals(List.of("1|BASELINE|true", "2|SQL|true"),
+            assertEquals(List.of("1|BASELINE|true", "2|SQL|true", "3|SQL|true"),
                 rows(schema, "select version, type, success::text from \"" + schema + "\".flyway_schema_history order by installed_rank"),
-                "baselined at version 1, then V2 applied");
+                "baselined at version 1, then V2 and V3 applied");
             assertEquals(1, count(schema, "users"), "the user row is intact");
             assertEquals(1, count(schema, "firms"), "the firm row is intact");
             assertEquals(List.of("keep@example.com"), rows(schema, "select email from \"" + schema + "\".users"));

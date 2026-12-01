@@ -63,8 +63,12 @@ public class UserService {
         return user;
     }
 
-    @Transactional
     public User createUser(String name, String email, String password) {
+        return createUser(name, email, password, null);
+    }
+
+    @Transactional
+    public User createUser(String name, String email, String password, String phone) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Name cannot be null or empty");
         }
@@ -81,6 +85,7 @@ public class UserService {
         User user = new User();
         user.setName(name);
         user.setEmail(email);
+        user.setPhone(phone);
         // Salted, adaptive bcrypt hash; the plain-text password is never stored or logged.
         user.setPasswordHash(PasswordHashing.hash(password));
         userRepository.persist(user);
@@ -117,6 +122,14 @@ public class UserService {
             throw InvalidCredentialsException.forPasswordReset();
         }
         user.setPasswordHash(PasswordHashing.hash(newPassword));
+    }
+
+    /** Sets, changes or (with null) clears the phone of the user with this id. The format is validated at the API. */
+    @Transactional
+    public User updatePhone(Long id, String phone) {
+        User user = getUserById(id);
+        user.setPhone(phone);
+        return user;
     }
 
     /**

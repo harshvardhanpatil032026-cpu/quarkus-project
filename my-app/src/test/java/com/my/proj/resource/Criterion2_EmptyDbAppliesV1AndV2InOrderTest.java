@@ -183,11 +183,11 @@ public class Criterion2_EmptyDbAppliesV1AndV2InOrderTest {
         String schema = newSchema();
         try {
             MigrateResult result = flywayFor(schema).load().migrate();
-            assertEquals(2, result.migrationsExecuted, "both migrations ran");
+            assertEquals(3, result.migrationsExecuted, "all migrations ran (V3 added by DEMO-80)");
 
-            assertEquals(List.of("1|true", "2|true"),
+            assertEquals(List.of("1|true", "2|true", "3|true"),
                 rows(schema, "select version, success::text from \"" + schema + "\".flyway_schema_history order by installed_rank"),
-                "V1 then V2, both successful, in flyway_schema_history");
+                "V1, V2 then V3, all successful, in flyway_schema_history");
         } finally {
             dropSchema(schema);
         }

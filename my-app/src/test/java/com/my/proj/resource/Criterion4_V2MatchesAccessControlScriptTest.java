@@ -191,6 +191,7 @@ public class Criterion4_V2MatchesAccessControlScriptTest {
             try (Connection c = open(byHand); Statement s = c.createStatement()) {
                 s.execute(resource("db/migration/V1__baseline.sql"));
                 s.execute(Files.readString(old.get()));
+                s.execute(resource("db/migration/V3__user_phone.sql")); // DEMO-80 column, not part of V2
             }
 
             List<String> migrated = shapeOf(viaFlyway);
