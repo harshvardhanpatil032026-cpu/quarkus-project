@@ -1,0 +1,37 @@
+package com.my.proj.resource;
+
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
+import org.junit.jupiter.api.Test;
+import javax.json.Json;
+import javax.json.JsonObject;
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.CoreMatchers.is;
+
+@QuarkusTest
+public class Criterion1_ExistingUsersPhoneFieldIsNullTest {
+
+    @Test
+    public void testExistingUserPhoneFieldIsNull() {
+        // Create a user without phone number using the API
+        JsonObject userJson = Json.createObjectBuilder()
+                .add("name", "John Doe")
+                .add("email", "john.doe@example.com")
+                .build();
+
+        Long userId = given()
+                .contentType(ContentType.JSON)
+                .body(userJson.toString())
+                .when().post("/users")
+                .then()
+                .statusCode(201)
+                .extract().jsonPath().getLong("id");
+
+        // Retrieve the user and check that phone field is null
+        given()
+                .when().get("/users/{id}", userId)
+                .then()
+                .statusCode(200)
+                .body("phone", is(nullValue()));
+    }
+}
