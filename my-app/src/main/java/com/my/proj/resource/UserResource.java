@@ -2,18 +2,33 @@ package com.my.proj.resource;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Set;
 
+import org.eclipse.microprofile.jwt.JsonWebToken;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
+
+import com.my.proj.dto.AssignRoleRequest;
 import com.my.proj.dto.ChangePasswordRequest;
+import com.my.proj.dto.MessageResponse;
 import com.my.proj.dto.RegisterUserRequest;
+import com.my.proj.dto.RemoveRoleRequest;
 import com.my.proj.dto.ResetPasswordRequest;
 import com.my.proj.dto.UpdateUserRequest;
 import com.my.proj.dto.UserResponse;
 import com.my.proj.entity.User;
+import com.my.proj.service.RoleAssignmentService;
 import com.my.proj.service.UserService;
 
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Valid;
+import jakarta.validation.Validator;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -33,9 +48,16 @@ import jakarta.ws.rs.core.Response;
 public class UserResource {
 
     private final UserService userService;
+    private final RoleAssignmentService roleAssignmentService;
+    private final JsonWebToken jwt;
+    private final Validator validator;
 
-    public UserResource(UserService userService) {
+    public UserResource(UserService userService, RoleAssignmentService roleAssignmentService, JsonWebToken jwt,
+            Validator validator) {
         this.userService = userService;
+        this.roleAssignmentService = roleAssignmentService;
+        this.jwt = jwt;
+        this.validator = validator;
     }
 
     @GET
@@ -101,5 +123,51 @@ public class UserResource {
     public Response deleteUserByEmail(@PathParam("email") String email) {
         userService.deleteUserByEmail(email);
         return Response.noContent().build();
+    }
+
+    /** 200 role assigned; 400 blank role code; 403 caller is the target user; 404 unknown user or role; 409 user already has the role. */
+    @POST
+    @Consumes(MediaType.WILDCARD) // no request body: the role is in the path
+    @Path("/{id}/roles/{roleCode}")
+    @RolesAllowed("role:assign")
+    @Operation(summary = "Assign a role to a user",
+            description = "Requires role:assign. Records who assigned the role and when. Nobody may change their own roles.")
+    @APIResponses({
+            @APIResponse(responseCode = "200", description = "Role assigned",
+                    content = @Content(schema = @Schema(implementation = MessageResponse.class))),
+            @APIResponse(responseCode = "401", description = "Missing or invalid token"),
+            @APIResponse(responseCode = "403", description = "Caller lacks role:assign, or is the target user"),
+            @APIResponse(responseCode = "404", description = "Unknown user or role"),
+            @APIResponse(responseCode = "409", description = "The user already has this role") })
+    public MessageResponse assignRole(@PathParam("id") Long id, @PathParam("roleCode") String roleCode) {
+        AssignRoleRequest request = validated(new AssignRoleRequest(id, roleCode));
+        roleAssignmentService.assign(Long.valueOf(jwt.getSubject()), request.userId(), request.roleCode());
+        return new MessageResponse("Role assigned successfully");
+    }
+
+    /** 204 role removed; 400 blank role code; 403 caller is the target user; 404 unknown user or role, or the user lacks the role. */
+    @DELETE
+    @Path("/{id}/roles/{roleCode}")
+    @RolesAllowed("role:assign")
+    @Operation(summary = "Remove a role from a user",
+            description = "Requires role:assign. Records the removal. Nobody may change their own roles.")
+    @APIResponses({
+            @APIResponse(responseCode = "204", description = "Role removed"),
+            @APIResponse(responseCode = "401", description = "Missing or invalid token"),
+            @APIResponse(responseCode = "403", description = "Caller lacks role:assign, or is the target user"),
+            @APIResponse(responseCode = "404", description = "Unknown user or role, or the user does not hold the role") })
+    public Response removeRole(@PathParam("id") Long id, @PathParam("roleCode") String roleCode) {
+        RemoveRoleRequest request = validated(new RemoveRoleRequest(id, roleCode));
+        roleAssignmentService.remove(Long.valueOf(jwt.getSubject()), request.userId(), request.roleCode());
+        return Response.noContent().build();
+    }
+
+    /** Runs bean validation on a request built from path parameters; failures become a 400 via ValidationExceptionMapper. */
+    private <T> T validated(T request) {
+        Set<ConstraintViolation<T>> violations = validator.validate(request);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
+        }
+        return request;
     }
 }
