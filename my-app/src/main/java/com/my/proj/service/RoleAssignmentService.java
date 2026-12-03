@@ -20,7 +20,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.PersistenceException;
 import jakarta.transaction.Transactional;
 
-/**
+/** 
  * Assigns roles to users and removes them (DEMO-228). Every change is recorded in the audit log
  * with the acting user and the time. Any role may be assigned, but nobody may change their own
  * roles.
