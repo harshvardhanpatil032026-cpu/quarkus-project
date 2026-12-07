@@ -64,7 +64,7 @@ public class UserService {
     }
 
     @Transactional
-    public User createUser(String name, String email, String password) {
+    public User createUser(String name, String email, String password, String city) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Name cannot be null or empty");
         }
@@ -81,6 +81,7 @@ public class UserService {
         User user = new User();
         user.setName(name);
         user.setEmail(email);
+        user.setCity(city == null || city.isBlank() ? null : city.strip());
         // Salted, adaptive bcrypt hash; the plain-text password is never stored or logged.
         user.setPasswordHash(PasswordHashing.hash(password));
         userRepository.persist(user);
@@ -120,14 +121,14 @@ public class UserService {
     }
 
     /**
-     * Changes the user's name and/or email. A null argument leaves that field unchanged; the name
+     * Changes the user's name, email and/or city. A null argument leaves that field unchanged; the name
      * is expected trimmed and the email normalised (see UpdateUserRequest).
      *
      * @throws UserNotFoundException if no user has {@code email}
      * @throws EmailAlreadyExistsException if {@code newEmail} belongs to another user
      */
     @Transactional
-    public User updateUser(String email, String newName, String newEmail) {
+    public User updateUser(String email, String newName, String newEmail, String newCity) {
         User user = getUserByEmail(email);
         if (newEmail != null && !newEmail.equals(user.getEmail())) {
             if (userRepository.count(EMAIL, newEmail) > 0) {
@@ -137,6 +138,10 @@ public class UserService {
         }
         if (newName != null) {
             user.setName(newName);
+        }
+        if (newCity != null) {
+            // A blank city clears it; null (field absent) leaves the stored city alone.
+            user.setCity(newCity.isBlank() ? null : newCity.strip());
         }
         return user;
     }

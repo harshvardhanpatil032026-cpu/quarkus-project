@@ -84,7 +84,8 @@ public class UserResource {
     @POST
     @RolesAllowed("user:create")
     public Response createUser(@Valid RegisterUserRequest request) {
-        User created = userService.createUser(request.name(), request.email(), request.password());
+        User created = userService.createUser(request.name(), request.email(), request.password(),
+                request.city());
         return Response.created(URI.create("/users/" + created.id)).entity(UserResponse.from(created)).build();
     }
 
@@ -103,7 +104,7 @@ public class UserResource {
     @RolesAllowed("user:update")
     public UserResponse updateUser(@PathParam("email") String email,
             @NotNull(message = "request body is required") @Valid UpdateUserRequest request) {
-        return UserResponse.from(userService.updateUser(email, request.name(), request.email()));
+        return UserResponse.from(userService.updateUser(email, request.name(), request.email(), request.city()));
     }
 
     /** 204 on success; 400 listing every broken rule; 401 "Invalid email or password". */
