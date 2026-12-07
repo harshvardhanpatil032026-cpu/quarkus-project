@@ -1,11 +1,14 @@
 package com.my.proj.service;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 import org.jboss.logging.Logger;
 
+import com.my.proj.dto.DateOfBirth;
 import com.my.proj.entity.User;
 import com.my.proj.exception.EmailAlreadyExistsException;
 import com.my.proj.exception.InvalidCredentialsException;
@@ -22,6 +25,7 @@ public class UserService {
     private static final Logger LOG = Logger.getLogger(UserService.class);
 
     private static final String EMAIL = "email";
+    private static final int MAX_AGE_YEARS = 120;
 
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
@@ -65,6 +69,12 @@ public class UserService {
 
     @Transactional
     public User createUser(String name, String email, String password) {
+        return createUser(name, email, password, null);
+    }
+
+    /** As above, with an optional date of birth (dd/mm/yyyy, blank or null for none). */
+    @Transactional
+    public User createUser(String name, String email, String password, String dateOfBirth) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Name cannot be null or empty");
         }
@@ -74,11 +84,13 @@ public class UserService {
         if (password == null || password.isBlank()) {
             throw new IllegalArgumentException("Password cannot be null or empty");
         }
+        LocalDate dob = parseDateOfBirth(dateOfBirth);
         email = email.trim().toLowerCase(Locale.ROOT);
         if (userRepository.count(EMAIL, email) > 0) {
             throw new EmailAlreadyExistsException(email);
         }
         User user = new User();
+        user.setDateOfBirth(dob);
         user.setName(name);
         user.setEmail(email);
         // Salted, adaptive bcrypt hash; the plain-text password is never stored or logged.
@@ -128,7 +140,19 @@ public class UserService {
      */
     @Transactional
     public User updateUser(String email, String newName, String newEmail) {
+        return updateUser(email, newName, newEmail, null);
+    }
+
+    /**
+     * As above. {@code dateOfBirth} null leaves the date of birth unchanged, an empty string
+     * removes it, otherwise it is validated and stored.
+     *
+     * @throws IllegalArgumentException if the date of birth is malformed, in the future or over 120 years ago
+     */
+    @Transactional
+    public User updateUser(String email, String newName, String newEmail, String dateOfBirth) {
         User user = getUserByEmail(email);
+        LocalDate dob = parseDateOfBirth(dateOfBirth);
         if (newEmail != null && !newEmail.equals(user.getEmail())) {
             if (userRepository.count(EMAIL, newEmail) > 0) {
                 throw new EmailAlreadyExistsException(newEmail);
@@ -138,7 +162,31 @@ public class UserService {
         if (newName != null) {
             user.setName(newName);
         }
+        if (dateOfBirth != null) {
+            user.setDateOfBirth(dob);
+        }
         return user;
+    }
+
+    /**
+     * Parses and validates a dd/mm/yyyy date of birth. Null or blank gives null (none).
+     *
+     * @throws IllegalArgumentException if malformed, in the future, or more than 120 years ago
+     */
+    LocalDate parseDateOfBirth(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        LocalDate dob = DateOfBirth.parse(text.strip());
+        LocalDate today = LocalDate.now(Clock.systemDefaultZone());
+        if (dob.isAfter(today)) {
+            throw new IllegalArgumentException("Date of birth cannot be in the future.");
+        }
+        if (dob.isBefore(today.minusYears(MAX_AGE_YEARS))) {
+            throw new IllegalArgumentException(
+                    "Date of birth is too far in the past: users cannot be older than " + MAX_AGE_YEARS + " years.");
+        }
+        return dob;
     }
 
     /**
