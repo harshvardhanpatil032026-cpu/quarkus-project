@@ -47,7 +47,7 @@ public class AccessService {
         if (user == null) {
             return null;
         }
-        return new MeResponse(user.id, user.getName(), user.getEmail(),
+        return new MeResponse(user.id, user.getName(), user.getEmail(), user.getCity(),
                 userRoleRepository.roleCodes(userId), userRoleRepository.permissionCodes(userId));
     }
 

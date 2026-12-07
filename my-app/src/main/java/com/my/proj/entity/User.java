@@ -19,6 +19,10 @@ public class User extends PanacheEntity {
     @Column(name = "password_hash")
     private String passwordHash;
 
+    // Optional; null means the user has not set a city.
+    @Column(name = "city", length = 100)
+    private String city;
+
     public String getName() {
         return name;
     }
@@ -33,6 +37,14 @@ public class User extends PanacheEntity {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = city;
     }
 
     @JsonIgnore
