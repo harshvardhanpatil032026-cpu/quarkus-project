@@ -23,4 +23,4 @@ jobs:
         distribution: 'temurin'
         cache: 'maven'
         cache-dependency-path: my-app/pom.xml
-    - run: ./mvnw -B verify
+    - run: sh ./mvnw -B verify
