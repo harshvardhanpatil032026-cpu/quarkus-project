@@ -63,14 +63,14 @@ public class UserResource {
     @GET
     @RolesAllowed("user:read")
     public List<UserResponse> getUsers() {
-        return userService.getAllUsers().stream().map(UserResponse::from).toList();
+        return userService.getAllUsers().stream().map(this::view).toList();
     }
 
     @GET
     @Path("/{id}")
     @RolesAllowed("user:read")
     public UserResponse getUser(@PathParam("id") Long id) {
-        return UserResponse.from(userService.getUserById(id));
+        return view(userService.getUserById(id));
     }
 
     /** 200 with the user's details; 404 "User not found with email: ..." when none matches (case-insensitive). */
@@ -78,14 +78,14 @@ public class UserResource {
     @Path("/email/{email}")
     @RolesAllowed("user:read")
     public UserResponse getUserByEmail(@PathParam("email") String email) {
-        return UserResponse.from(userService.getUserByEmail(email));
+        return view(userService.getUserByEmail(email));
     }
 
     @POST
     @RolesAllowed("user:create")
     public Response createUser(@Valid RegisterUserRequest request) {
-        User created = userService.createUser(request.name(), request.email(), request.password());
-        return Response.created(URI.create("/users/" + created.id)).entity(UserResponse.from(created)).build();
+        User created = userService.createUser(request.name(), request.email(), request.password(), request.dateOfBirth());
+        return Response.created(URI.create("/users/" + created.id)).entity(view(created)).build();
     }
 
     /** 204 on success; 400 for invalid input or an unchanged password; 401 "Invalid email or password" otherwise. */
@@ -103,7 +103,7 @@ public class UserResource {
     @RolesAllowed("user:update")
     public UserResponse updateUser(@PathParam("email") String email,
             @NotNull(message = "request body is required") @Valid UpdateUserRequest request) {
-        return UserResponse.from(userService.updateUser(email, request.name(), request.email()));
+        return view(userService.updateUser(email, request.name(), request.email(), request.dateOfBirth()));
     }
 
     /** 204 on success; 400 listing every broken rule; 401 "Invalid email or password". */
@@ -160,6 +160,12 @@ public class UserResource {
         RemoveRoleRequest request = validated(new RemoveRoleRequest(id, roleCode));
         roleAssignmentService.remove(Long.valueOf(jwt.getSubject()), request.userId(), request.roleCode());
         return Response.noContent().build();
+    }
+
+    /** The caller's own record includes the date of birth; everyone else's never does. */
+    private UserResponse view(User user) {
+        boolean self = jwt.getSubject() != null && jwt.getSubject().equals(String.valueOf(user.id));
+        return self ? UserResponse.fromForSelf(user) : UserResponse.from(user);
     }
 
     /** Runs bean validation on a request built from path parameters; failures become a 400 via ValidationExceptionMapper. */
