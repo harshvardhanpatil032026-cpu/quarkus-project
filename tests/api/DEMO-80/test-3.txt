@@ -1,0 +1,47 @@
+package com.my.proj.resource;
+
+import io.quarkus.test.junit.QuarkusTest;
+import org.junit.jupiter.api.Test;
+import static io.restassured.RestAssured.given;
+import static javax.ws.rs.core.MediaType.APPLICATION_JSON;
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.Matchers.nullValue;
+
+@QuarkusTest
+public class Criterion3Test {
+
+    @Test
+    public void testGetUsersIncludesPhoneField() {
+        String createUserJson = "{\"name\": \"Alice Smith\", \"email\": \"alice.smith@example.com\"}";
+        given()
+            .contentType(APPLICATION_JSON)
+            .body(createUserJson)
+            .when().post("/users")
+            .then()
+            .statusCode(201);
+
+        given()
+            .when().get("/users")
+            .then()
+            .statusCode(200)
+            .body("phone", is(nullValue()));
+    }
+
+    @Test
+    public void testGetUsersIdIncludesPhoneField() {
+        String createUserJson = "{\"name\": \"Bob Johnson\", \"email\": \"bob.johnson@example.com\"}";
+        Long userId = given()
+            .contentType(APPLICATION_JSON)
+            .body(createUserJson)
+            .when().post("/users")
+            .then()
+            .statusCode(201)
+            .extract().path("id");
+
+        given()
+            .when().get("/users/{id}", userId)
+            .then()
+            .statusCode(200)
+            .body("phone", is(nullValue()));
+    }
+}

@@ -1,0 +1,24 @@
+package com.my.proj.resource;
+
+import io.quarkus.test.junit.QuarkusTest;
+import org.junit.jupiter.api.Test;
+import static io.restassured.RestAssured.given;
+import static javax.ws.rs.core.HttpHeaders.CONTENT_TYPE;
+import static javax.ws.rs.core.MediaType.APPLICATION_JSON;
+import static org.hamcrest.Matchers.is;
+
+@QuarkusTest
+public class UserResourceInvalidPhoneTest {
+
+    @Test
+    public void testCreateUserWithInvalidPhone() {
+        String invalidPhoneJson = "{\"name\": \"John Doe\", \"email\": \"john.doe@example.com\", \"phone\": \"abc1234567890\"}";
+
+        given()
+            .header(CONTENT_TYPE, APPLICATION_JSON)
+            .body(invalidPhoneJson)
+            .when().post("/users")
+            .then()
+                .statusCode(400);
+    }
+}

@@ -16,6 +16,10 @@ public class User extends PanacheEntity {
     private String name;
     private String email;
 
+    // Optional (DEMO-80); null for users created without one and for rows that predate the column.
+    @Column(name = "phone")
+    private String phone;
+
     // Salted bcrypt hash. Nullable so rows created before DEMO-86 remain valid.
     @JsonIgnore
     @Column(name = "password_hash")
@@ -40,6 +44,14 @@ public class User extends PanacheEntity {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
     }
 
     @JsonIgnore
