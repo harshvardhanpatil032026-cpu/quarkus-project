@@ -1,5 +1,7 @@
 package com.my.proj.entity;
 
+import java.time.LocalDate;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
@@ -23,6 +25,11 @@ public class User extends PanacheEntity {
     @Column(name = "password_hash")
     private String passwordHash;
 
+    // Optional. Null for users created before DEMO-239. Only ever shown to the user themselves.
+    @JsonIgnore
+    @Column(name = "date_of_birth")
+    private LocalDate dateOfBirth;
+
     public String getName() {
         return name;
     }
@@ -45,6 +52,15 @@ public class User extends PanacheEntity {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    @JsonIgnore
+    public LocalDate getDateOfBirth() {
+        return dateOfBirth;
+    }
+
+    public void setDateOfBirth(LocalDate dateOfBirth) {
+        this.dateOfBirth = dateOfBirth;
     }
 
     @JsonIgnore

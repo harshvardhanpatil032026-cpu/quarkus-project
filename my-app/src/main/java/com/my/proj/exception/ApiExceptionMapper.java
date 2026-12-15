@@ -19,6 +19,9 @@ public class ApiExceptionMapper implements ExceptionMapper<RuntimeException> {
         Status status = switch (e) {
             case UserNotFoundException x -> Status.NOT_FOUND;
             case FirmNotFoundException x -> Status.NOT_FOUND;
+            case RoleNotFoundException x -> Status.NOT_FOUND;
+            case RoleAlreadyAssignedException x -> Status.CONFLICT;
+            case SelfRoleChangeException x -> Status.FORBIDDEN;
             case EmailAlreadyExistsException x -> Status.CONFLICT;
             case FirmCodeAlreadyExistsException x -> Status.CONFLICT;
             case InvalidCredentialsException x -> Status.UNAUTHORIZED;

@@ -10,6 +10,10 @@ import jakarta.enterprise.context.ApplicationScoped;
 @ApplicationScoped
 public class UserRoleRepository implements PanacheRepository<UserRole> {
 
+    public UserRole findByUserAndRole(Long userId, Long roleId) {
+        return find("user.id = ?1 and role.id = ?2", userId, roleId).firstResult();
+    }
+
     public List<String> roleCodes(Long userId) {
         return getEntityManager()
                 .createQuery("select ur.role.code from UserRole ur where ur.user.id = :id order by ur.role.code", String.class)

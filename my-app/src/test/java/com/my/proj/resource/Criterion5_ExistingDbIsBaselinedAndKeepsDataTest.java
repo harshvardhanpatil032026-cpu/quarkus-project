@@ -77,6 +77,8 @@ public class Criterion5_ExistingDbIsBaselinedAndKeepsDataTest {
     /** Flyway pointed at the schema, reading the application's own db/migration folder from the classpath. */
     FluentConfiguration flywayFor(String schema) {
         return Flyway.configure().dataSource(url, user, password)
+            // This test is about V1 and V2 only; later migrations (V4+) have their own tests.
+            .target("2")
             .schemas(schema).defaultSchema(schema).locations("classpath:db/migration");
     }
 
